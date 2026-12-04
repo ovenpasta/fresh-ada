@@ -1,0 +1,241 @@
+%YAML 1.2
+---
+# Ada 2022 and SPARK 2014 grammar for the Fresh editor.
+# Standalone: no `extends`, no external includes.
+name: Ada
+scope: source.ada
+version: 2
+file_extensions:
+  - adb
+  - ads
+  - ada
+
+variables:
+  ident: '[A-Za-z][A-Za-z0-9_]*'
+  dotted: '[A-Za-z][A-Za-z0-9_]*(?:\s*\.\s*[A-Za-z][A-Za-z0-9_]*)*'
+  # Aspects, pragmas and attributes that carry SPARK contracts or proof
+  # annotations (SPARK Reference Manual, plus the Ada 2022 contract aspects).
+  spark_aspects: |-
+    (?x: SPARK_Mode | Pre | Post | Pre'Class | Post'Class | Contract_Cases
+    | Global | Depends | Abstract_State | Refined_State | Refined_Global
+    | Refined_Depends | Refined_Post | Initializes | Initial_Condition
+    | Part_Of | Ghost | Default_Initial_Condition | Type_Invariant
+    | Invariant | Dynamic_Predicate | Static_Predicate | Predicate
+    | Subprogram_Variant | Always_Terminates | Exceptional_Cases
+    | Exit_Cases | Relaxed_Initialization | Volatile_Function
+    | Async_Readers | Async_Writers | Effective_Reads | Effective_Writes
+    | Constant_After_Elaboration | Extensions_Visible | No_Caching
+    | Side_Effects | Program_Exit | Annotate | Iterable | Unevaluated_Use_Of_Old )
+  spark_pragmas: |-
+    (?x: Loop_Invariant | Loop_Variant | Assert | Assume | Assert_And_Cut
+    | Assertion_Policy | Unreferenced | Warnings | Overflow_Mode
+    | Unevaluated_Use_Of_Old )
+  keywords_control: |-
+    (?x: begin | case | declare | do | else | elsif | end | exception | exit
+    | for | goto | if | loop | others | raise | return | reverse | select
+    | then | until | when | while | abort | accept | delay | requeue
+    | terminate | parallel )
+  keywords_decl: |-
+    (?x: abstract | access | aliased | all | array | at | body | constant
+    | delta | digits | entry | function | generic | interface | is | limited
+    | new | of | out | overriding | package | pragma | private | procedure
+    | protected | range | record | renames | separate | some | subtype
+    | synchronized | tagged | task | type | use | with )
+  keywords_operator: '(?x: abs | and | in | mod | not | or | rem | xor )'
+  std_types: |-
+    (?x: Boolean | Integer | Natural | Positive | Float | Character | String
+    | Duration | Wide_Character | Wide_Wide_Character | Wide_String
+    | Wide_Wide_String | Short_Integer | Short_Short_Integer | Long_Integer
+    | Long_Long_Integer | Long_Long_Long_Integer | Short_Float | Long_Float
+    | Long_Long_Float | Big_Integer | Big_Natural | Big_Positive | Big_Real )
+  std_exceptions: '(?x: Constraint_Error | Program_Error | Storage_Error | Tasking_Error | Assertion_Error )'
+
+contexts:
+  main:
+    - include: comments
+    - include: preprocessor
+    - include: strings
+    - include: characters
+    - include: numbers
+    - include: labels
+    - include: aspects
+    - include: use-type
+    - include: declarations
+    - include: pragmas
+    - include: attributes
+    - include: keywords
+    - include: constants
+    - include: types
+    - include: operators
+
+  comments:
+    - match: '--'
+      scope: punctuation.definition.comment.ada
+      push:
+        - meta_scope: comment.line.double-dash.ada
+        - match: '\b(?:TODO|FIXME|XXX|NOTE)\b'
+          scope: keyword.other.todo.ada
+        - match: $\n?
+          pop: true
+
+  # gnatprep directives
+  preprocessor:
+    - match: '^\s*(#\s*(?i:if|elsif|else|end\s+if))\b'
+      captures:
+        1: keyword.control.directive.ada
+
+  strings:
+    - match: '"'
+      scope: punctuation.definition.string.begin.ada
+      push:
+        - meta_scope: string.quoted.double.ada
+        - match: '""'
+          scope: constant.character.escape.ada
+        - match: '"'
+          scope: punctuation.definition.string.end.ada
+          pop: true
+        - match: $\n?
+          scope: invalid.illegal.unclosed-string.ada
+          pop: true
+
+  # A tick that directly follows a name or `)` is an attribute or a
+  # qualified expression (Character'('a')), never a character literal.
+  characters:
+    - match: (?<![\w)])'.'
+      scope: string.quoted.single.ada
+
+  numbers:
+    - match: '\b\d[\d_]*#[0-9A-Fa-f][0-9A-Fa-f_]*(?:\.[0-9A-Fa-f][0-9A-Fa-f_]*)?#(?:[Ee][+-]?\d[\d_]*)?'
+      scope: constant.numeric.based.ada
+    - match: '\b\d[\d_]*\.\d[\d_]*(?:[Ee][+-]?\d[\d_]*)?'
+      scope: constant.numeric.float.ada
+    - match: '\b\d[\d_]*(?:[Ee]\+?\d[\d_]*)?'
+      scope: constant.numeric.integer.ada
+
+  labels:
+    - match: '(<<)\s*({{ident}})\s*(>>)'
+      captures:
+        1: punctuation.definition.label.begin.ada
+        2: entity.name.label.ada
+        3: punctuation.definition.label.end.ada
+
+  declarations:
+    # `end Name;` closes a unit: keep the name plain.
+    - match: '(?i)\b(end)\s+(?!(?:if|loop|case|record|select|return)\b)({{dotted}})'
+      captures:
+        1: keyword.control.ada
+    - match: '(?i)\b(procedure|function|entry)\s+({{dotted}}|"[^"]+")'
+      captures:
+        1: keyword.declaration.function.ada
+        2: entity.name.function.ada
+    - match: '(?i)\b(package)\s+(body)\s+({{dotted}})'
+      captures:
+        1: keyword.declaration.namespace.ada
+        2: keyword.declaration.namespace.ada
+        3: entity.name.namespace.ada
+    - match: '(?i)\b(package)\s+({{dotted}})'
+      captures:
+        1: keyword.declaration.namespace.ada
+        2: entity.name.namespace.ada
+    - match: '(?i)\b(protected|task)\s+(body|type)\s+({{ident}})'
+      captures:
+        1: keyword.declaration.ada
+        2: keyword.declaration.ada
+        3: entity.name.type.ada
+    - match: '(?i)\b(protected|task)\s+(?!(?:interface|body|type)\b)({{ident}})'
+      captures:
+        1: keyword.declaration.ada
+        2: entity.name.type.ada
+    - match: '(?i)\b(type|subtype)\s+({{ident}})'
+      captures:
+        1: keyword.declaration.type.ada
+        2: entity.name.type.ada
+    # Context clauses: `with Ada.Text_IO;`, `use type Foo.Bar;`
+    - match: '(?i)^\s*(?:(limited|private)\s+)*(with)\s+(?={{dotted}}\s*[;,])'
+      captures:
+        1: keyword.declaration.ada
+        2: keyword.control.import.ada
+    - match: '(?i)^\s*(use)\s+(?:(all)\s+)?(?:(type)\s+)?(?={{dotted}}\s*[;,])'
+      captures:
+        1: keyword.control.import.ada
+        2: keyword.declaration.ada
+        3: keyword.declaration.ada
+
+  # `use type Pkg.T;` anywhere on a line: `type` here declares nothing.
+  use-type:
+    - match: '(?i)\b(use)\s+(?:(all)\s+)?(type)\b'
+      captures:
+        1: keyword.control.import.ada
+        2: keyword.declaration.ada
+        3: keyword.declaration.ada
+
+  pragmas:
+    - match: '(?i)\b(pragma)\s+({{spark_pragmas}})\b'
+      captures:
+        1: keyword.declaration.ada
+        2: support.function.spark.ada
+    - match: '(?i)\b(pragma)\s+({{ident}})'
+      captures:
+        1: keyword.declaration.ada
+        2: support.function.pragma.ada
+
+  # Aspect marks: `Name =>` after `with` or a comma, e.g.
+  #   with SPARK_Mode, Pre => X > 0, Global => null
+  aspects:
+    - match: '(?i)\b{{spark_aspects}}\b(?=\s*=>)'
+      scope: support.function.spark.ada
+    - match: '(?i)\bSPARK_Mode\b'
+      scope: support.function.spark.ada
+    # Boolean aspects given without a value: `with Ghost;`
+    - match: '(?i)\b(with)\s+(Ghost|Always_Terminates|Side_Effects|Volatile_Function|Relaxed_Initialization|Extensions_Visible|No_Caching)\b'
+      captures:
+        1: keyword.declaration.ada
+        2: support.function.spark.ada
+
+  attributes:
+    - match: "(?i)(')(Old|Result|Loop_Entry|Update|Initialized)\\b"
+      captures:
+        1: punctuation.accessor.ada
+        2: support.function.spark.ada
+    - match: "(')({{ident}})"
+      captures:
+        1: punctuation.accessor.ada
+        2: entity.other.attribute-name.ada
+
+  keywords:
+    - match: '(?i)\b{{keywords_control}}\b'
+      scope: keyword.control.ada
+    - match: '(?i)\b{{keywords_decl}}\b'
+      scope: keyword.declaration.ada
+    - match: '(?i)\b{{keywords_operator}}\b'
+      scope: keyword.operator.word.ada
+
+  constants:
+    - match: '(?i)\b(?:True|False)\b'
+      scope: constant.language.boolean.ada
+    - match: '(?i)\bnull\b'
+      scope: constant.language.null.ada
+    - match: '(?i)\b{{std_exceptions}}\b'
+      scope: support.class.exception.ada
+
+  types:
+    - match: '(?i)\b{{std_types}}\b'
+      scope: support.type.ada
+
+  operators:
+    - match: ':='
+      scope: keyword.operator.assignment.ada
+    - match: '=>'
+      scope: keyword.operator.arrow.ada
+    - match: '\.\.'
+      scope: keyword.operator.range.ada
+    - match: '<>'
+      scope: keyword.operator.box.ada
+    - match: '/=|<=|>=|=|<|>'
+      scope: keyword.operator.comparison.ada
+    - match: '\*\*|[-+*/&]'
+      scope: keyword.operator.arithmetic.ada
+    - match: '[;,]'
+      scope: punctuation.separator.ada
+    - match: '\|'
+      scope: punctuation.separator.choice.ada

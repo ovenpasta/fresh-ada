@@ -1,0 +1,9 @@
+name = "hello_spark"
+description = "Example crate for the Fresh Ada language pack"
+version = "0.1.0-dev"
+
+executables = ["hello_spark"]
+
+# Uncomment to enable the "SPARK: Prove Project" command:
+# [[depends-on]]
+# gnatprove = "*"

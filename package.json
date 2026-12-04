@@ -1,0 +1,82 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sinelaw/fresh/main/crates/fresh-editor/plugins/schemas/package.schema.json",
+  "name": "ada",
+  "version": "0.1.0",
+  "description": "Ada and SPARK support: Ada and GNAT project (.gpr) highlighting, Ada Language Server integration, and Alire build/run/prove commands",
+  "type": "bundle",
+  "author": "ovenpasta",
+  "license": "MIT",
+  "repository": "https://github.com/ovenpasta/fresh-ada",
+  "keywords": [
+    "ada",
+    "spark",
+    "alire",
+    "gnat",
+    "gpr",
+    "gnatprove",
+    "verification"
+  ],
+  "fresh": {
+    "languages": [
+      {
+        "id": "ada",
+        "grammar": {
+          "file": "grammars/ada.sublime-syntax",
+          "extensions": [
+            "adb",
+            "ads",
+            "ada"
+          ]
+        },
+        "language": {
+          "commentPrefix": "--",
+          "tabSize": 3,
+          "useTabs": false,
+          "autoIndent": true,
+          "editRules": [
+            {
+              "on": "newline",
+              "before": "(?i)^(\\s*)(?:[^-]|-[^-])*\\b(?:is|then|else|loop|begin|record|declare|do|exception|private|generic|select)\\s*(?:--.*)?$",
+              "after": "^\\s*$",
+              "insert": "\\n$1${indent}"
+            },
+            {
+              "on": "newline",
+              "before": "^(\\s*)(?:[^-]|-[^-])*=>\\s*(?:--.*)?$",
+              "after": "^\\s*$",
+              "insert": "\\n$1${indent}"
+            }
+          ]
+        }
+      },
+      {
+        "id": "gpr",
+        "grammar": {
+          "file": "grammars/gpr.sublime-syntax",
+          "extensions": [
+            "gpr"
+          ]
+        },
+        "language": {
+          "commentPrefix": "--",
+          "tabSize": 3,
+          "useTabs": false,
+          "autoIndent": true,
+          "editRules": [
+            {
+              "on": "newline",
+              "before": "(?i)^(\\s*)(?:[^-]|-[^-])*(?:\\bis|=>)\\s*(?:--.*)?$",
+              "after": "^\\s*$",
+              "insert": "\\n$1${indent}"
+            }
+          ]
+        }
+      }
+    ],
+    "plugins": [
+      {
+        "entry": "plugins/ada.ts"
+      }
+    ]
+  }
+}

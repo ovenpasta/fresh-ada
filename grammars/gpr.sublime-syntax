@@ -1,0 +1,80 @@
+%YAML 1.2
+---
+# GNAT project file (.gpr) grammar for the Fresh editor.
+# Standalone: no `extends`, no external includes.
+name: GNAT Project
+scope: source.gpr
+version: 2
+file_extensions:
+  - gpr
+
+variables:
+  ident: '[A-Za-z][A-Za-z0-9_]*'
+  dotted: '[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*'
+
+contexts:
+  main:
+    - match: '--'
+      scope: punctuation.definition.comment.gpr
+      push:
+        - meta_scope: comment.line.double-dash.gpr
+        - match: $\n?
+          pop: true
+
+    - match: '"'
+      scope: punctuation.definition.string.begin.gpr
+      push:
+        - meta_scope: string.quoted.double.gpr
+        - match: '""'
+          scope: constant.character.escape.gpr
+        - match: '"'
+          scope: punctuation.definition.string.end.gpr
+          pop: true
+        - match: $\n?
+          pop: true
+
+    - match: '\b\d[\d_]*\b'
+      scope: constant.numeric.integer.gpr
+
+    # `end Name;` closes a project or package: keep the name plain.
+    - match: '(?i)\b(end)\s+(?!case\b)({{dotted}})'
+      captures:
+        1: keyword.control.gpr
+
+    - match: '(?i)\b(project)\s+({{dotted}})(?=\s+(?:is|extends)\b)'
+      captures:
+        1: keyword.declaration.namespace.gpr
+        2: entity.name.namespace.gpr
+    - match: '(?i)\b(package)\s+({{ident}})'
+      captures:
+        1: keyword.declaration.namespace.gpr
+        2: entity.name.namespace.gpr
+    - match: '(?i)\b(type)\s+({{ident}})'
+      captures:
+        1: keyword.declaration.type.gpr
+        2: entity.name.type.gpr
+    # Attribute declaration: `for Source_Dirs use (...)`, `for Switches ("Ada") use ...`
+    - match: '(?i)\b(for)\s+({{ident}})'
+      captures:
+        1: keyword.declaration.gpr
+        2: entity.other.attribute-name.gpr
+
+    - match: '(?i)\b(?:external_as_list|external|split|match|filter_out|item_match|alternative|default|higher|lower|remove_prefix|remove_suffix)\b(?=\s*\()'
+      scope: support.function.gpr
+
+    - match: "(')({{ident}})"
+      captures:
+        1: punctuation.accessor.gpr
+        2: entity.other.attribute-name.gpr
+
+    - match: '(?i)\b(?:case|end|when|others)\b'
+      scope: keyword.control.gpr
+    - match: '(?i)\b(?:with)\b'
+      scope: keyword.control.import.gpr
+    - match: '(?i)\b(?:abstract|aggregate|all|at|configuration|extends|for|is|library|limited|null|package|project|renames|standard|type|use)\b'
+      scope: keyword.declaration.gpr
+
+    - match: ':=|=>|&|\|'
+      scope: keyword.operator.gpr
+    - match: '[;,:]'
+      scope: punctuation.separator.gpr
